@@ -575,7 +575,7 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 .jumpscare-face {
   position: absolute;
   inset: 0;
-  background-image: url("assets/pejman-reference-front.jpg");
+  background-image: url("https://cdn.jsdelivr.net/gh/samyarahmadivastani123-bit/zirzamin-shahr-farsh-game@main/assets/pejman-reference-front.jpg");
   background-repeat: no-repeat;
   background-size: 370% auto;
   background-position: 39% 30%;
@@ -640,7 +640,7 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   top: 0;
   width: 43%;
   height: 100%;
-  background-image: url("assets/pejman-reference-front.jpg");
+  background-image: url("https://cdn.jsdelivr.net/gh/samyarahmadivastani123-bit/zirzamin-shahr-farsh-game@main/assets/pejman-reference-front.jpg");
   background-repeat: no-repeat;
   background-size: 330% auto;
   background-position: 39% 29%;
@@ -1052,7 +1052,7 @@ input[type="range"]::-moz-range-thumb {
 .end-portrait {
   position: absolute;
   inset: 0;
-  background-image: url("assets/pejman-reference-front.jpg");
+  background-image: url("https://cdn.jsdelivr.net/gh/samyarahmadivastani123-bit/zirzamin-shahr-farsh-game@main/assets/pejman-reference-front.jpg");
   background-repeat: no-repeat;
   background-size: 315% auto;
   background-position: 39% 28%;

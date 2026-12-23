@@ -27,6 +27,7 @@
   function loadImage(url) {
     return new Promise(function (resolve, reject) {
       const img = new Image();
+      img.crossOrigin = 'anonymous';
       img.decoding = 'async';
       img.onload = function () { resolve(img); };
       img.onerror = function () { reject(new Error('image failed: ' + url)); };
