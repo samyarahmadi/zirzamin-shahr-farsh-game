@@ -114,6 +114,7 @@
     this.time = 0;
     this.lightStep = 0;
     this.events = [];
+    this.open = new Set();
     this.colliders = [];
     this.blockers = [];
     this.doors = [];
