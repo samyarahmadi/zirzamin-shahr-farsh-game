@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#050606">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>زیرزمین شهر فرش | فرار از پژمان</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="game-canvas" aria-label="بازی سه‌بعدی ترسناک زیرزمین شهر فرش"></canvas>
+  <div id="vignette" aria-hidden="true"></div>
+  <div id="danger-overlay" aria-hidden="true"></div>
+  <div id="heartbeat-overlay" aria-hidden="true"></div>
+  <div id="flash-white" aria-hidden="true"></div>
+  <div id="fade-overlay" aria-hidden="true"></div>
+
+  <div id="hud" class="hidden" aria-live="off">
+    <div class="hud-top">
+      <section class="hud-panel objective-panel">
+        <div class="hud-kicker">هدف</div>
+        <p id="objective-text">زیرزمین را بگرد و کلید خروج را پیدا کن.</p>
+        <div class="objective-progress">
+          <span class="progress-chip"><span id="clue-count">۰</span>/۳ سرنخ</span>
+          <span class="progress-chip" id="key-status">بدون کلید</span>
+          <span class="progress-chip" id="battery-count">۰ باتری</span>
+        </div>
+      </section>
+
+      <section class="hud-panel threat-panel">
+        <div class="hud-row"><span class="hud-kicker">قدرت پژمان</span><span id="threat-stage">آرام</span></div>
+        <div class="threat-bar" aria-hidden="true"><div id="threat-bar-fill"></div></div>
+        <div class="hud-row secondary"><span id="threat-status">هنوز صدایش را نشنیده‌ای</span><span><span class="timer-label">تا خاموشی</span> <span id="timer-value">۰:۰۰</span></span></div>
+        <div id="chase-badge" class="chase-badge hidden"><span class="chase-dot"></span>در تعقیب توست</div>
+      </section>
+    </div>
+
+    <div id="crosshair" aria-hidden="true"></div>
+    <div id="compass" class="compass hidden" aria-label="جهت‌یاب">
+      <div id="compass-arrow" class="compass-arrow">▲</div>
+      <div id="compass-label" class="compass-label"></div>
+    </div>
+    <div id="interaction-prompt" class="hidden"><kbd>E</kbd><span id="interaction-text"></span></div>
+    <div id="subtitle" class="subtitle" aria-live="polite"></div>
+    <div id="toast-container" aria-live="polite"></div>
+
+    <div class="hud-bottom">
+      <div class="hud-panel flashlight-panel">
+        <div class="flash-row">
+          <span class="battery-icon" aria-hidden="true"><i id="battery-fill"></i></span>
+          <div>
+            <div class="flash-label">چراغ‌قوه <span id="flash-state">روشن</span></div>
+            <div class="battery-number"><span id="battery-value">۱۰۰</span>٪</div>
+          </div>
+        </div>
+      </div>
+      <div class="hud-panel mini-panel">
+        <span class="mini-label">نفس‌ها</span>
+        <span id="nearby-hint" class="nearby-hint">ساکت است</span>
+      </div>
+    </div>
+
+    <div id="mobile-controls" class="mobile-controls hidden" aria-label="کنترل‌های لمسی">
+      <div id="joystick" class="joystick" aria-label="حرکت"><div id="joystick-knob" class="joystick-knob"></div></div>
+      <div class="touch-actions">
+        <button id="touch-run" class="touch-btn run" type="button">دویدن</button>
+        <button id="touch-interact" class="touch-btn primary" type="button">E</button>
+        <button id="touch-flash" class="touch-btn" type="button">چراغ</button>
+        <button id="touch-crouch" class="touch-btn" type="button">پنهان</button>
+      </div>
+      <div id="look-zone" class="look-zone" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <div id="hide-overlay" class="hide-overlay hidden" aria-hidden="true">
+    <div class="hide-slats"></div>
+    <div class="hide-label">پشت درِ کمد پنهان شده‌ای</div>
+  </div>
+
+  <div id="jumpscare" class="jumpscare hidden" aria-hidden="true">
+    <div id="jumpscare-face" class="jumpscare-face"></div>
+    <div class="jumpscare-noise"></div>
+    <div class="jumpscare-flash"></div>
+  </div>
+
+  <section id="menu" class="screen menu-screen">
+    <div class="menu-backdrop" aria-hidden="true"></div>
+    <div id="menu-portrait" class="menu-portrait" aria-hidden="true"></div>
+    <div class="menu-shade" aria-hidden="true"></div>
+    <div class="menu-content">
+      <header class="menu-header">
+        <div class="eyebrow"><span class="eyebrow-line"></span> یک تجربهٔ بقا در تاریکی <span class="eyebrow-line"></span></div>
+        <h1 class="game-title"><span>زیرزمین</span><span class="title-accent">شهر فرش</span></h1>
+        <p class="game-subtitle">پژمان در تعقیب توست. پیش از آنکه به تو برسد، کلید خروج را پیدا کن.</p>
+      </header>
+
+      <div class="menu-grid">
+        <div class="menu-primary">
+          <button id="new-game-btn" class="btn btn-primary btn-xl" type="button">
+            <span class="btn-icon">▶</span>
+            <span><strong>شروع بازی</strong><small>یک زیرزمین تازه، هر بار با جای تازهٔ کلید</small></span>
+          </button>
+          <button id="continue-btn" class="btn btn-glass" type="button" disabled>
+            <span class="btn-icon">↺</span>
+            <span><strong>ادامهٔ بازی</strong><small id="continue-info">ذخیره‌ای وجود ندارد</small></span>
+          </button>
+
+          <div class="difficulty-block">
+            <div class="block-label">درجهٔ سختی</div>
+            <div class="segmented" role="group" aria-label="درجه سختی">
+              <button type="button" class="seg-btn" data-difficulty="easy">آسان</button>
+              <button type="button" class="seg-btn" data-difficulty="normal">عادی</button>
+              <button type="button" class="seg-btn" data-difficulty="nightmare">کابوس</button>
+            </div>
+            <p id="difficulty-desc" class="difficulty-desc"></p>
+          </div>
+
+          <div class="menu-secondary-actions">
+            <button id="settings-btn" class="btn btn-quiet" type="button">تنظیمات</button>
+            <button id="controls-btn" class="btn btn-quiet" type="button">راهنمای کنترل‌ها</button>
+          </div>
+        </div>
+
+        <aside class="menu-side">
+          <div class="menu-note">
+            <div class="note-mark">!</div>
+            <div>
+              <strong>داستان</strong>
+              <p>در زیرزمینِ ساختمان شهر فرش گیر افتاده‌ای. پژمان جمشیدی در راهروها می‌گردد؛ قصدش تعرض است. سرنخ‌ها را پیدا کن، کلید اصلی را بردار و خودت را به در خروج برسان.</p>
+            </div>
+          </div>
+          <div class="menu-note quiet">
+            <div class="note-mark">✦</div>
+            <div>
+              <strong>هر بار، یک زیرزمین تازه</strong>
+              <p>نقشه، جای کلید، سرنخ‌ها و اتاق‌های قفل‌شده در هر شروع دوباره ساخته می‌شوند. با گذشت زمان، پژمان سریع‌تر و خطرناک‌تر می‌شود.</p>
+            </div>
+          </div>
+          <p class="content-note">این بازی یک تجربهٔ دلهره‌آور و غیرگرافیکی است؛ شامل تعقیب، تهدید و اشاره به تعرض جنسی است.</p>
+        </aside>
+      </div>
+
+      <footer class="menu-footer">
+        <span>First Person Survival Horror</span>
+        <span>Three.js · بدون سرور · با پشتیبانی از لمس</span>
+      </footer>
+    </div>
+  </section>
+
+  <section id="settings-screen" class="screen sheet-screen hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="sheet">
+      <header class="sheet-header">
+        <div>
+          <div class="eyebrow">تنظیمات</div>
+          <h2 id="settings-title">سازگارش با گوشی و چشم‌هایت</h2>
+        </div>
+        <button id="settings-back" class="icon-btn" type="button" aria-label="بازگشت">✕</button>
+      </header>
+      <div class="sheet-body">
+        <label class="setting-row">
+          <span><strong>کیفیت گرافیک</strong><small>کیفیت پایین‌تر برای گوشی‌های ضعیف‌تر روان‌تر است.</small></span>
+          <select id="setting-quality">
+            <option value="high">بالا</option>
+            <option value="medium">متوسط</option>
+            <option value="low">سبک</option>
+          </select>
+        </label>
+        <label class="setting-row">
+          <span><strong>صدای بازی</strong><small>موسیقی، نفس‌ها، صدای قدم‌ها و دیالوگ‌های فارسی.</small></span>
+          <input id="setting-sound" type="checkbox" checked>
+        </label>
+        <label class="setting-row column">
+          <span><strong>بلندی صدا</strong><small id="setting-volume-label">۸۰٪</small></span>
+          <input id="setting-volume" type="range" min="0" max="1" step="0.05" value="0.8">
+        </label>
+        <label class="setting-row column">
+          <span><strong>حساسیت دوربین</strong><small id="setting-sensitivity-label">۱٫۰</small></span>
+          <input id="setting-sensitivity" type="range" min="0.3" max="2.5" step="0.1" value="1">
+        </label>
+        <button id="setting-fullscreen" class="btn btn-glass wide" type="button">تمام‌صفحه</button>
+        <p class="sheet-hint">تغییرات همین‌جا ذخیره می‌شوند. برای اجرای روان‌تر، کیفیت «سبک» سایه‌ها و مه را کاهش می‌دهد.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="controls-screen" class="screen sheet-screen hidden" role="dialog" aria-modal="true" aria-labelledby="controls-title">
+    <div class="sheet">
+      <header class="sheet-header">
+        <div>
+          <div class="eyebrow">راهنما</div>
+          <h2 id="controls-title">کنترل‌ها</h2>
+        </div>
+        <button id="controls-back" class="icon-btn" type="button" aria-label="بازگشت">✕</button>
+      </header>
+      <div class="sheet-body controls-body">
+        <div class="control-group">
+          <h3>با کامپیوتر</h3>
+          <div class="control-row"><span>حرکت</span><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div></div>
+          <div class="control-row"><span>دویدن</span><div><kbd>Shift</kbd></div></div>
+          <div class="control-row"><span>گرفتن / تعامل</span><div><kbd>E</kbd></div></div>
+          <div class="control-row"><span>چراغ‌قوه</span><div><kbd>F</kbd></div></div>
+          <div class="control-row"><span>خم شدن و پنهان‌تر شدن</span><div><kbd>C</kbd></div></div>
+          <div class="control-row"><span>چرخش دوربین</span><div><kbd>ماوس</kbd></div></div>
+          <div class="control-row"><span>توقف</span><div><kbd>Esc</kbd></div></div>
+        </div>
+        <div class="control-group">
+          <h3>با گوشی</h3>
+          <div class="control-row"><span>حرکت</span><div>اهرم پایینِ چپ</div></div>
+          <div class="control-row"><span>چرخش دوربین</span><div>کشیدن روی نیمهٔ راست صفحه</div></div>
+          <div class="control-row"><span>دویدن</span><div>دکمهٔ «دویدن» را نگه دار</div></div>
+          <div class="control-row"><span>تعامل</span><div>دکمهٔ <kbd>E</kbd> یا دکمهٔ وسط صفحه</div></div>
+          <div class="control-row"><span>چراغ‌قوه / خم شدن</span><div>دکمه‌های پایینِ راست</div></div>
+        </div>
+        <p class="sheet-hint">نکته: چراغ‌قوه را خاموش کن تا پژمان دیرتر ببیندت. هنگام دویدن صدای بیشتری تولید می‌کنی. پشت کمدها خم شو یا داخل کمد پنهان شو.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="pause-screen" class="screen sheet-screen hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <div class="sheet small-sheet">
+      <header class="sheet-header">
+        <div>
+          <div class="eyebrow">توقف</div>
+          <h2 id="pause-title">نفس‌هایت را نگه دار</h2>
+        </div>
+      </header>
+      <div class="sheet-body">
+        <p id="pause-stats" class="pause-stats"></p>
+        <button id="pause-resume" class="btn btn-primary wide" type="button">ادامه</button>
+        <button id="pause-restart" class="btn btn-glass wide" type="button">شروع دوباره</button>
+        <button id="pause-menu" class="btn btn-quiet wide" type="button">بازگشت به منو</button>
+        <button id="pause-controls" class="btn btn-quiet wide" type="button">راهنمای کنترل‌ها</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="death-screen" class="screen end-screen death-screen hidden" role="dialog" aria-modal="true" aria-labelledby="death-title">
+    <div class="end-portrait" aria-hidden="true"></div>
+    <div class="end-content">
+      <div class="eyebrow">پایان تاریک</div>
+      <h2 id="death-title">پژمان به تو رسید.</h2>
+      <p id="death-quote" class="end-quote">در آن تاریکی، صدایش آخرین چیزی بود که شنیدی. او قصد تعرض داشت؛ تو فرصت فرار را از دست دادی.</p>
+      <p id="death-stats" class="end-stats"></p>
+      <div class="end-actions">
+        <button id="retry-btn" class="btn btn-primary" type="button">تلاش دوباره</button>
+        <button id="death-menu" class="btn btn-glass" type="button">منوی اصلی</button>
+      </div>
+      <p class="content-note">نمایش پایان، غیرگرافیکی است و تنها به تهدید و تعرض اشاره می‌کند.</p>
+    </div>
+  </section>
+
+  <section id="win-screen" class="screen end-screen win-screen hidden" role="dialog" aria-modal="true" aria-labelledby="win-title">
+    <div class="win-light" aria-hidden="true"></div>
+    <div class="end-content">
+      <div class="eyebrow">پله‌های خروج</div>
+      <h2 id="win-title">فرار کردی.</h2>
+      <p id="win-quote" class="end-quote">درِ خروج باز شد و پله‌ها تو را به هوای سردِ بیرون رساندند. پشت سرت، هنوز صدای قدم‌های پژمان از زیرزمین می‌آمد.</p>
+      <p id="win-stats" class="end-stats"></p>
+      <div class="end-actions">
+        <button id="win-new" class="btn btn-primary" type="button">یک زیرزمین تازه</button>
+        <button id="win-menu" class="btn btn-glass" type="button">منوی اصلی</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="intro-card" class="intro-card hidden" aria-hidden="true">
+    <div class="intro-inner">
+      <div class="eyebrow">زیرزمین شهر فرش</div>
+      <p>در تاریکی گیر افتاده‌ای. صدای قدم‌های پژمان از راهروهای فرش می‌آید. کلید خروج جایی میان انبارها پنهان است.</p>
+    </div>
+  </div>
+
+  <div id="loading-screen" class="screen loading-screen hidden" aria-live="polite">
+    <div class="loading-box">
+      <div class="loading-ring" aria-hidden="true"></div>
+      <h2>در حال باز کردن زیرزمین…</h2>
+      <p id="loading-text">رول‌های فرش و راهروهای تاریک آماده می‌شوند.</p>
+    </div>
+  </div>
+
+  <div id="rotate-hint" class="rotate-hint hidden">برای تجربهٔ بهتر، گوشی را افقی بگیر.</div>
+  <div id="error-toast" class="error-toast hidden" role="alert"></div>
+</div>
+
+<script src="assets/three.min.js"></script>
+<script src="textures.js"></script>
+<script src="audio.js"></script>
+<script src="world.js"></script>
+<script src="enemy.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
